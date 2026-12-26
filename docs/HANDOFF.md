@@ -36,3 +36,11 @@
 
 1. 由 **GH 發布員** 依序建立 `peterkuo/fr-frais-notaire`、推送 `main`、啟用 GitHub Pages、驗證 `https://peterkuo.github.io/fr-frais-notaire/`，並投遞 `directory-queue`（帶 `data-region="FR"` 與 `Beta` 標記）。
 2. 未來轉正式版（移除 `Beta`）前，須依 `languages.md` 補齊 18 語系 UI 並通過 5 角色黑盒假人驗貨（Persona QA）。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T10:55:45.749Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/fr-frais-notaire（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/fr-frais-notaire/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs fr-frais-notaire --sync --queue` 投遞至 `webApps` 待合批收錄。
