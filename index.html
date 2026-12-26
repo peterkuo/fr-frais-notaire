@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Frais de notaire France — Instant offline breakdown of French property notary fees (Ancien vs Neuf / VEFA) into transfer taxes, regulated emoluments, and disbursements.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Frais de notaire France">
+  <meta property="og:description" content="Break down French property notary fees (existing ~7–8% vs new-build ~2–3%) into transfer taxes, regulated emoluments, and disbursements.">
+  <title>French Notary Fees · FR</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header>
+      <div class="title-group">
+        <strong data-text="appTitle">French Notary Fees</strong>
+        <span class="meta-inline" dir="ltr">
+          <small id="version"></small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="header-actions">
+        <span class="region-tag" data-text="regionBadge">FR · Existing vs New</span>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div id="errorFallback" class="error-banner" role="alert" hidden>
+      <span data-text="errorBanner">An unexpected error occurred.</span>
+      <button id="errorReset" type="button" data-text="errorReset">Reset &amp; reload</button>
+    </div>
+
+    <div class="workspace">
+      <section class="card inputs-card" aria-labelledby="inputsHeading">
+        <h2 id="inputsHeading" class="sr-only" data-text="typeLabel">Property type</h2>
+
+        <div class="field">
+          <span class="field-label" data-text="typeLabel">Property type</span>
+          <div class="segmented" role="group" aria-labelledby="inputsHeading">
+            <button id="typeAncien" type="button" class="seg-btn" aria-pressed="true">
+              <span class="seg-title" data-text="typeAncien">Existing</span>
+              <span class="seg-sub" data-text="typeAncienSub">~7–8%</span>
+            </button>
+            <button id="typeNeuf" type="button" class="seg-btn" aria-pressed="false">
+              <span class="seg-title" data-text="typeNeuf">New-build</span>
+              <span class="seg-sub" data-text="typeNeufSub">~2–3%</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="priceInput" data-text="priceLabel">Property price (net seller)</label>
+          <div class="price-box">
+            <input id="priceInput" type="text" inputmode="numeric" autocomplete="off" value="250 000" aria-describedby="priceHint">
+            <span class="currency-tag" aria-hidden="true">€</span>
+          </div>
+          <div class="preset-row" role="group" aria-label="Preset prices">
+            <button id="preset150" type="button" class="chip" data-price="150000">150 k€</button>
+            <button id="preset250" type="button" class="chip" data-price="250000">250 k€</button>
+            <button id="preset350" type="button" class="chip" data-price="350000">350 k€</button>
+            <button id="preset500" type="button" class="chip" data-price="500000">500 k€</button>
+          </div>
+          <p id="priceHint" class="field-hint" data-text="priceHint">Excludes buyer-paid agency fees and movable furniture.</p>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="dmtoRate" data-text="dmtoLabel">Departmental tax (DMTO)</label>
+          <select id="dmtoRate">
+            <option value="5.00" data-text="dmto500">5.00% — Majority of depts (2025 hike)</option>
+            <option value="4.50" data-text="dmto450">4.50% — Standard or first-time buyer</option>
+            <option value="3.80" data-text="dmto380">3.80% — Reduced rate (Indre 36 / Mayotte 976)</option>
+          </select>
+          <p id="dmtoNeufHint" class="field-hint" data-text="dmtoNeufNote" hidden>New-build (VEFA): reduced land registration tax fixed at 0.715%.</p>
+        </div>
+      </section>
+
+      <section class="card result-card" aria-live="polite">
+        <div class="hero-result">
+          <div class="hero-top">
+            <span class="field-label" data-text="totalLabel">Estimated notary fees</span>
+            <span id="totalRate" class="rate-pill" dir="ltr">8.05%</span>
+          </div>
+          <output id="totalFees" for="priceInput dmtoRate" dir="ltr">20 120 €</output>
+          <div class="budget-line">
+            <span data-text="totalBudgetLabel">Total acquisition budget</span>
+            <strong id="totalBudget" dir="ltr">270 120 €</strong>
+          </div>
+        </div>
+
+        <div id="shareBar" class="share-bar" role="img" aria-label="Fee distribution">
+          <span id="barTax" class="bar-seg bar-tax"></span>
+          <span id="barEmol" class="bar-seg bar-emol"></span>
+          <span id="barDisb" class="bar-seg bar-disb"></span>
+        </div>
+
+        <ul class="breakdown-list" aria-label="Fee breakdown">
+          <li class="bk-item">
+            <div class="bk-head">
+              <span class="bk-name"><i class="dot dot-tax" aria-hidden="true"></i><span data-text="taxesLabel">Transfer taxes (State &amp; local)</span></span>
+              <strong id="taxTotal" class="bk-val" dir="ltr">16 046 €</strong>
+            </div>
+            <p id="taxDetail" class="bk-sub"></p>
+          </li>
+          <li class="bk-item">
+            <div class="bk-head">
+              <span class="bk-name"><i class="dot dot-emol" aria-hidden="true"></i><span data-text="emolumentsLabel">Notary emoluments (incl. VAT)</span></span>
+              <strong id="emolTotal" class="bk-val" dir="ltr">2 874 €</strong>
+            </div>
+            <p id="emolDetail" class="bk-sub"></p>
+            <details id="bracketDetails" class="brackets">
+              <summary data-text="bracketsSummary">View regulated scale brackets (excl. VAT + 20% VAT)</summary>
+              <ul id="bracketList" class="bracket-list"></ul>
+            </details>
+          </li>
+          <li class="bk-item">
+            <div class="bk-head">
+              <span class="bk-name"><i class="dot dot-disb" aria-hidden="true"></i><span data-text="disbursementsLabel">Disbursements &amp; formalities</span></span>
+              <strong id="disbTotal" class="bk-val" dir="ltr">1 200 €</strong>
+            </div>
+            <p class="bk-sub" data-text="disbursementsSub">Estimated admin &amp; registry costs (editable in ?)</p>
+          </li>
+        </ul>
+
+        <div class="compare-strip">
+          <span id="compareText" class="compare-text"></span>
+          <button id="switchCompare" type="button" class="compare-btn" data-text="switchToNeuf">Switch to New</button>
+        </div>
+
+        <div class="action-row">
+          <button id="copyBtn" type="button" class="btn-secondary" data-text="copyBtn">Copy breakdown</button>
+          <button id="shareBtn" type="button" class="btn-primary" data-text="shareBtn">Share</button>
+        </div>
+      </section>
+    </div>
+
+    <p class="disclaimer" data-text="disclaimer">Local estimate only (zero data uploaded). Based on the regulated French notary scale (Code de commerce art. A444-91) and 2025 Finance Act transfer taxes. Not formal legal or tax advice.</p>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; settings</h2>
+      <button id="close" type="submit" aria-label="Close">×</button>
+    </form>
+
+    <div class="dialog-section">
+      <label class="dialog-label" for="language" data-text="language">Language</label>
+      <select id="language" aria-label="Language"></select>
+    </div>
+
+    <div class="dialog-section">
+      <h3 data-text="prefsTitle">Calculation settings</h3>
+      <div class="pref-row">
+        <label for="disbursementsInput" data-text="disbursementsSetting">Default disbursements &amp; formalities (€)</label>
+        <input id="disbursementsInput" type="number" min="0" max="15000" step="50" value="1200" inputmode="numeric">
+      </div>
+      <label class="check-row">
+        <input id="discountToggle" type="checkbox">
+        <span data-text="discountSetting">Apply optional 20% notary discount (portion &gt; €100,000)</span>
+      </label>
+      <button id="resetDefaults" type="button" class="btn-secondary full-btn" data-text="resetDefaults">Reset to defaults</button>
+    </div>
+
+    <div class="dialog-section guide-copy">
+      <h3 data-text="guideTitle">Understanding French notary fees</h3>
+      <p data-text="guideP1"></p>
+      <p data-text="guideP2"></p>
+      <p data-text="guideP3"></p>
+      <p data-text="guideP4"></p>
+      <p class="guide-disclaimer" data-text="disclaimer"></p>
+    </div>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="fr-frais-notaire.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="otherApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">See other tools by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=fr-frais-notaire&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastAction" type="button" hidden></button>
+  </div>
+</body>
+</html>

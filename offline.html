@@ -1,0 +1,1657 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Frais de notaire France — Instant offline breakdown of French property notary fees (Ancien vs Neuf / VEFA) into transfer taxes, regulated emoluments, and disbursements.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Frais de notaire France">
+  <meta property="og:description" content="Break down French property notary fees (existing ~7–8% vs new-build ~2–3%) into transfer taxes, regulated emoluments, and disbursements.">
+  <title>French Notary Fees · FR</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --surface-alt: #efece2;
+  --ink: #2c382f;
+  --muted: #525e55;
+  --accent: #345747;
+  --accent-ink: #ffffff;
+  --sage: #738878;
+  --sand: #beb5a4;
+  --line: #dcd9ce;
+  --radius: 12px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font: 100%/1.5 system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(32px, 4.5svh, 56px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 24px; }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+    max(14px, env(safe-area-inset-right))
+    max(18px, env(safe-area-inset-bottom))
+    max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+  align-items: start;
+}
+
+main {
+  width: min(100%, 56rem);
+  min-width: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+header {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.title-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+.title-group strong {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.meta-inline {
+  display: inline-flex;
+  gap: 6px;
+  align-items: baseline;
+  font-size: 0.85rem;
+  color: var(--muted);
+  user-select: text;
+}
+
+.byline {
+  opacity: 0.88;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+.region-tag {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 10px;
+  white-space: nowrap;
+}
+
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+  border-radius: var(--radius);
+}
+
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: 46px;
+  border: 1px solid var(--line);
+  background: var(--surface-alt);
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:active {
+  filter: brightness(0.92);
+}
+
+:focus-visible {
+  outline: 3px solid #246454;
+  outline-offset: 2px;
+}
+
+#help {
+  width: 46px;
+  padding: 0;
+  font-weight: 700;
+  background: var(--surface);
+}
+
+.error-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  background: #f9ece8;
+  border: 1px solid #c98676;
+  border-radius: var(--radius);
+}
+.error-banner[hidden] { display: none; }
+
+.workspace {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 780px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    align-items: start;
+  }
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.field-hint {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+.field-hint[hidden] { display: none; }
+
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.seg-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 54px;
+  padding: 8px 10px;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.seg-title {
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.seg-sub {
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.86;
+}
+
+.seg-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+.price-box {
+  display: flex;
+  align-items: center;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0 12px;
+  min-height: 50px;
+}
+
+.price-box:focus-within {
+  outline: 3px solid #246454;
+  outline-offset: 2px;
+}
+
+#priceInput {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 10px 4px;
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.currency-tag {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--muted);
+  padding-inline-start: 6px;
+}
+
+.preset-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.chip {
+  min-height: 44px;
+  padding: 6px 4px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  text-align: center;
+}
+
+.chip[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--surface-alt);
+  color: var(--accent);
+}
+
+#dmtoRate {
+  width: 100%;
+  max-width: 100%;
+  background: var(--bg);
+  font-size: 0.96rem;
+  text-overflow: ellipsis;
+}
+
+#dmtoRate:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.hero-result {
+  display: grid;
+  gap: 4px;
+}
+
+.hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rate-pill {
+  font-size: 0.92rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  color: var(--accent);
+  border: 1px solid var(--line);
+}
+
+#totalFees {
+  font-size: clamp(2rem, 6vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.budget-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.budget-line strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.share-bar {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface-alt);
+  gap: 2px;
+}
+
+.bar-seg {
+  height: 100%;
+  min-width: 0;
+  transition: width 0.2s ease;
+}
+
+.bar-tax { background: var(--accent); }
+.bar-emol { background: var(--sage); }
+.bar-disb { background: var(--sand); }
+
+.breakdown-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.bk-item {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  display: grid;
+  gap: 3px;
+}
+
+.bk-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.bk-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+.dot-tax { background: var(--accent); }
+.dot-emol { background: var(--sage); }
+.dot-disb { background: var(--sand); }
+
+.bk-val {
+  font-variant-numeric: tabular-nums;
+  font-size: 1rem;
+  white-space: nowrap;
+}
+
+.bk-sub {
+  margin: 0;
+  font-size: 0.83rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  padding-inline-start: 18px;
+}
+
+.brackets {
+  padding-inline-start: 18px;
+  margin-top: 2px;
+}
+
+.brackets summary {
+  font-size: 0.83rem;
+  color: var(--accent);
+  cursor: pointer;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bracket-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  background: var(--bg);
+  border-radius: 10px;
+  display: grid;
+  gap: 4px;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.bracket-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.compare-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.compare-text {
+  flex: 1 1 12rem;
+  color: var(--ink);
+}
+
+.compare-btn {
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  background: var(--surface);
+  color: var(--accent);
+  border-color: var(--accent);
+  white-space: nowrap;
+}
+
+.action-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.btn-secondary {
+  background: var(--surface-alt);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.full-btn {
+  width: 100%;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.5;
+  text-align: center;
+  padding-inline: 4px;
+}
+
+dialog {
+  color: inherit;
+  width: min(94vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d; }
+
+dialog form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+dialog h2 { margin: 0; font-size: 1.2rem; }
+dialog h3 { margin: 14px 0 6px; font-size: 1rem; }
+dialog p { margin: 6px 0; font-size: 0.93rem; }
+
+.dialog-section {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  margin-top: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.dialog-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  width: 100%;
+  white-space: nowrap;
+  background: var(--bg);
+}
+
+.pref-row {
+  display: grid;
+  gap: 6px;
+}
+
+.pref-row label {
+  font-size: 0.9rem;
+}
+
+#disbursementsInput {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-variant-numeric: tabular-nums;
+  width: 100%;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.check-row input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: var(--accent);
+}
+
+.guide-disclaimer {
+  font-size: 0.85rem;
+  color: var(--muted);
+  background: var(--bg);
+  padding: 10px 12px;
+  border-radius: 10px;
+}
+
+#update[hidden] { display: none; }
+#update { max-width: 100%; width: 100%; margin-top: 12px; overflow-wrap: anywhere; }
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.92rem; }
+
+#offline {
+  display: block;
+  margin-top: 12px;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.92rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--muted); }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--surface-alt); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation; }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+
+footer { border-top: 1px solid var(--line); margin-top: 1.25rem; padding-top: 1rem; font-size: 0.9rem; }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center; color: var(--accent); }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.92rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 6px 20px #0003;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1; pointer-events: auto; }
+#toastAction {
+  min-width: auto;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #fff5;
+  background: transparent;
+  color: var(--surface);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+#toastAction[hidden] { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="title-group">
+        <strong data-text="appTitle">French Notary Fees</strong>
+        <span class="meta-inline" dir="ltr">
+          <small id="version"></small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="header-actions">
+        <span class="region-tag" data-text="regionBadge">FR · Existing vs New</span>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div id="errorFallback" class="error-banner" role="alert" hidden>
+      <span data-text="errorBanner">An unexpected error occurred.</span>
+      <button id="errorReset" type="button" data-text="errorReset">Reset &amp; reload</button>
+    </div>
+
+    <div class="workspace">
+      <section class="card inputs-card" aria-labelledby="inputsHeading">
+        <h2 id="inputsHeading" class="sr-only" data-text="typeLabel">Property type</h2>
+
+        <div class="field">
+          <span class="field-label" data-text="typeLabel">Property type</span>
+          <div class="segmented" role="group" aria-labelledby="inputsHeading">
+            <button id="typeAncien" type="button" class="seg-btn" aria-pressed="true">
+              <span class="seg-title" data-text="typeAncien">Existing</span>
+              <span class="seg-sub" data-text="typeAncienSub">~7–8%</span>
+            </button>
+            <button id="typeNeuf" type="button" class="seg-btn" aria-pressed="false">
+              <span class="seg-title" data-text="typeNeuf">New-build</span>
+              <span class="seg-sub" data-text="typeNeufSub">~2–3%</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="priceInput" data-text="priceLabel">Property price (net seller)</label>
+          <div class="price-box">
+            <input id="priceInput" type="text" inputmode="numeric" autocomplete="off" value="250 000" aria-describedby="priceHint">
+            <span class="currency-tag" aria-hidden="true">€</span>
+          </div>
+          <div class="preset-row" role="group" aria-label="Preset prices">
+            <button id="preset150" type="button" class="chip" data-price="150000">150 k€</button>
+            <button id="preset250" type="button" class="chip" data-price="250000">250 k€</button>
+            <button id="preset350" type="button" class="chip" data-price="350000">350 k€</button>
+            <button id="preset500" type="button" class="chip" data-price="500000">500 k€</button>
+          </div>
+          <p id="priceHint" class="field-hint" data-text="priceHint">Excludes buyer-paid agency fees and movable furniture.</p>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="dmtoRate" data-text="dmtoLabel">Departmental tax (DMTO)</label>
+          <select id="dmtoRate">
+            <option value="5.00" data-text="dmto500">5.00% — Majority of depts (2025 hike)</option>
+            <option value="4.50" data-text="dmto450">4.50% — Standard or first-time buyer</option>
+            <option value="3.80" data-text="dmto380">3.80% — Reduced rate (Indre 36 / Mayotte 976)</option>
+          </select>
+          <p id="dmtoNeufHint" class="field-hint" data-text="dmtoNeufNote" hidden>New-build (VEFA): reduced land registration tax fixed at 0.715%.</p>
+        </div>
+      </section>
+
+      <section class="card result-card" aria-live="polite">
+        <div class="hero-result">
+          <div class="hero-top">
+            <span class="field-label" data-text="totalLabel">Estimated notary fees</span>
+            <span id="totalRate" class="rate-pill" dir="ltr">8.05%</span>
+          </div>
+          <output id="totalFees" for="priceInput dmtoRate" dir="ltr">20 120 €</output>
+          <div class="budget-line">
+            <span data-text="totalBudgetLabel">Total acquisition budget</span>
+            <strong id="totalBudget" dir="ltr">270 120 €</strong>
+          </div>
+        </div>
+
+        <div id="shareBar" class="share-bar" role="img" aria-label="Fee distribution">
+          <span id="barTax" class="bar-seg bar-tax"></span>
+          <span id="barEmol" class="bar-seg bar-emol"></span>
+          <span id="barDisb" class="bar-seg bar-disb"></span>
+        </div>
+
+        <ul class="breakdown-list" aria-label="Fee breakdown">
+          <li class="bk-item">
+            <div class="bk-head">
+              <span class="bk-name"><i class="dot dot-tax" aria-hidden="true"></i><span data-text="taxesLabel">Transfer taxes (State &amp; local)</span></span>
+              <strong id="taxTotal" class="bk-val" dir="ltr">16 046 €</strong>
+            </div>
+            <p id="taxDetail" class="bk-sub"></p>
+          </li>
+          <li class="bk-item">
+            <div class="bk-head">
+              <span class="bk-name"><i class="dot dot-emol" aria-hidden="true"></i><span data-text="emolumentsLabel">Notary emoluments (incl. VAT)</span></span>
+              <strong id="emolTotal" class="bk-val" dir="ltr">2 874 €</strong>
+            </div>
+            <p id="emolDetail" class="bk-sub"></p>
+            <details id="bracketDetails" class="brackets">
+              <summary data-text="bracketsSummary">View regulated scale brackets (excl. VAT + 20% VAT)</summary>
+              <ul id="bracketList" class="bracket-list"></ul>
+            </details>
+          </li>
+          <li class="bk-item">
+            <div class="bk-head">
+              <span class="bk-name"><i class="dot dot-disb" aria-hidden="true"></i><span data-text="disbursementsLabel">Disbursements &amp; formalities</span></span>
+              <strong id="disbTotal" class="bk-val" dir="ltr">1 200 €</strong>
+            </div>
+            <p class="bk-sub" data-text="disbursementsSub">Estimated admin &amp; registry costs (editable in ?)</p>
+          </li>
+        </ul>
+
+        <div class="compare-strip">
+          <span id="compareText" class="compare-text"></span>
+          <button id="switchCompare" type="button" class="compare-btn" data-text="switchToNeuf">Switch to New</button>
+        </div>
+
+        <div class="action-row">
+          <button id="copyBtn" type="button" class="btn-secondary" data-text="copyBtn">Copy breakdown</button>
+          <button id="shareBtn" type="button" class="btn-primary" data-text="shareBtn">Share</button>
+        </div>
+      </section>
+    </div>
+
+    <p class="disclaimer" data-text="disclaimer">Local estimate only (zero data uploaded). Based on the regulated French notary scale (Code de commerce art. A444-91) and 2025 Finance Act transfer taxes. Not formal legal or tax advice.</p>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; settings</h2>
+      <button id="close" type="submit" aria-label="Close">×</button>
+    </form>
+
+    <div class="dialog-section">
+      <label class="dialog-label" for="language" data-text="language">Language</label>
+      <select id="language" aria-label="Language"></select>
+    </div>
+
+    <div class="dialog-section">
+      <h3 data-text="prefsTitle">Calculation settings</h3>
+      <div class="pref-row">
+        <label for="disbursementsInput" data-text="disbursementsSetting">Default disbursements &amp; formalities (€)</label>
+        <input id="disbursementsInput" type="number" min="0" max="15000" step="50" value="1200" inputmode="numeric">
+      </div>
+      <label class="check-row">
+        <input id="discountToggle" type="checkbox">
+        <span data-text="discountSetting">Apply optional 20% notary discount (portion &gt; €100,000)</span>
+      </label>
+      <button id="resetDefaults" type="button" class="btn-secondary full-btn" data-text="resetDefaults">Reset to defaults</button>
+    </div>
+
+    <div class="dialog-section guide-copy">
+      <h3 data-text="guideTitle">Understanding French notary fees</h3>
+      <p data-text="guideP1"></p>
+      <p data-text="guideP2"></p>
+      <p data-text="guideP3"></p>
+      <p data-text="guideP4"></p>
+      <p class="guide-disclaimer" data-text="disclaimer"></p>
+    </div>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="otherApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">See other tools by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=fr-frais-notaire&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastAction" type="button" hidden></button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "fr": {
+    "name": "Français",
+    "appTitle": "Frais de notaire",
+    "regionBadge": "FR · Ancien vs Neuf",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide & réglages",
+    "close": "Fermer",
+    "typeLabel": "Type de bien",
+    "typeAncien": "Ancien",
+    "typeAncienSub": "~7–8 %",
+    "typeNeuf": "Neuf · VEFA",
+    "typeNeufSub": "~2–3 %",
+    "priceLabel": "Prix du bien (net vendeur)",
+    "priceUnit": "EUR",
+    "priceHint": "Hors frais d’agence à la charge de l’acquéreur et hors mobilier.",
+    "dmtoLabel": "Taux départemental (DMTO)",
+    "dmto500": "5,00 % — Majorité des dépts (hausse 2025)",
+    "dmto450": "4,50 % — Standard ou primo-accédant",
+    "dmto380": "3,80 % — Taux réduit (Indre 36 / Mayotte 976)",
+    "dmtoNeufNote": "Neuf (VEFA) : taxe de publicité foncière réduite à 0,715 % fixe.",
+    "totalLabel": "Frais de notaire estimés",
+    "totalBudgetLabel": "Coût total acquisition",
+    "breakdownTitle": "Répartition détaillée",
+    "taxesLabel": "Droits & taxes (Trésor public)",
+    "emolumentsLabel": "Émoluments du notaire (TTC)",
+    "disbursementsLabel": "Débours & formalités",
+    "disbursementsSub": "Frais administratifs estimés (modifiables dans ?)",
+    "bracketsSummary": "Voir le détail par tranches (barème HT + TVA 20 %)",
+    "bracket1": "Jusqu’à 6 500 € (3,870 %)",
+    "bracket2": "De 6 500 € à 17 000 € (1,596 %)",
+    "bracket3": "De 17 000 € à 60 000 € (1,064 %)",
+    "bracket4": "Au-delà de 60 000 € (0,799 %)",
+    "bracketFloor": "Minimum légal appliqué (90 € HT)",
+    "bracketDiscount": "Remise légale 20 % (> 100 000 €)",
+    "tvaLine": "TVA (20 %)",
+    "taxDetailAncien": "Dép. {dept} + comm. 1,20 % + frais d’assiette {assiette} + CSI 0,10 %",
+    "taxDetailNeuf": "TPF réduite 0,715 % + CSI 0,10 %",
+    "emolDetail": "HT : {ht} + TVA 20 % : {tva}",
+    "compareToNeuf": "Dans le neuf (VEFA) : {amount} ({rate}) — économie de {diff}",
+    "compareToAncien": "Dans l’ancien ({dept}) : {amount} ({rate}) — +{diff}",
+    "switchToNeuf": "Voir en neuf",
+    "switchToAncien": "Voir en ancien",
+    "copyBtn": "Copier le détail",
+    "shareBtn": "Partager",
+    "copied": "Détail copié dans le presse-papiers.",
+    "shared": "Résumé partagé.",
+    "shareFailed": "Copie manuelle : sélectionnez le texte ou l’URL.",
+    "disclaimer": "Outil de simulation local uniquement (zéro donnée envoyée). Calcul indicatif fondé sur le barème réglementé (Code de commerce art. A444-91) et les DMTO (Loi de finances 2025). Ne constitue pas un avis juridique ou fiscal officiel.",
+    "prefsTitle": "Réglages de calcul",
+    "disbursementsSetting": "Débours & formalités par défaut (€)",
+    "discountSetting": "Appliquer la remise notariale de 20 % (tranche > 100 000 €)",
+    "resetDefaults": "Réinitialiser les réglages",
+    "defaultsRestored": "Réglages par défaut restaurés.",
+    "undo": "Annuler",
+    "guideTitle": "Comprendre les frais de notaire",
+    "guideP1": "Contrairement à l’usage courant, la majeure partie des « frais de notaire » correspond aux droits de mutation perçus pour l’État, le département et la commune (~80 % du total dans l’ancien).",
+    "guideP2": "Ancien (~7 à 8 %) vs Neuf (~2 à 3 %) : dans le neuf (VEFA ou bien de moins de 5 ans jamais habité), la taxe de publicité foncière tombe à 0,715 % au lieu de 5,09 % à 6,32 % de DMTO.",
+    "guideP3": "Hausse DMTO 2025–2028 : la loi de finances 2025 permet aux départements de porter leur part de 4,50 % à 5,00 %. Les primo-accédants achetant leur résidence principale restent protégés au taux standard de 4,50 %.",
+    "guideP4": "Confidentialité & hors ligne : tous les calculs s’exécutent localement sur votre appareil, même sans connexion internet ou depuis le fichier HTML hors ligne.",
+    "errorBanner": "Une erreur inattendue s’est produite.",
+    "errorReset": "Réinitialiser et recharger",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "otherApps": "Voir les autres outils de TaiOne ↗",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+  },
+  "en": {
+    "name": "English",
+    "appTitle": "French Notary Fees",
+    "regionBadge": "FR · Existing vs New",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & settings",
+    "close": "Close",
+    "typeLabel": "Property type",
+    "typeAncien": "Existing",
+    "typeAncienSub": "~7–8%",
+    "typeNeuf": "New-build",
+    "typeNeufSub": "~2–3%",
+    "priceLabel": "Property price (net seller)",
+    "priceUnit": "EUR",
+    "priceHint": "Excludes buyer-paid agency fees and movable furniture.",
+    "dmtoLabel": "Departmental tax (DMTO)",
+    "dmto500": "5.00% — Majority of depts (2025 hike)",
+    "dmto450": "4.50% — Standard or first-time buyer",
+    "dmto380": "3.80% — Reduced rate (Indre 36 / Mayotte 976)",
+    "dmtoNeufNote": "New-build (VEFA): reduced land registration tax fixed at 0.715%.",
+    "totalLabel": "Estimated notary fees",
+    "totalBudgetLabel": "Total acquisition budget",
+    "breakdownTitle": "Fee breakdown",
+    "taxesLabel": "Transfer taxes (State & local)",
+    "emolumentsLabel": "Notary emoluments (incl. VAT)",
+    "disbursementsLabel": "Disbursements & formalities",
+    "disbursementsSub": "Estimated admin & registry costs (editable in ?)",
+    "bracketsSummary": "View regulated scale brackets (excl. VAT + 20% VAT)",
+    "bracket1": "Up to €6,500 (3.870%)",
+    "bracket2": "€6,500 to €17,000 (1.596%)",
+    "bracket3": "€17,000 to €60,000 (1.064%)",
+    "bracket4": "Above €60,000 (0.799%)",
+    "bracketFloor": "Statutory minimum applied (€90 excl. VAT)",
+    "bracketDiscount": "20% legal discount (> €100,000)",
+    "tvaLine": "VAT (20%)",
+    "taxDetailAncien": "Dept {dept} + municipal 1.20% + assessment {assiette} + CSI 0.10%",
+    "taxDetailNeuf": "Reduced land tax 0.715% + CSI 0.10%",
+    "emolDetail": "Excl. VAT: {ht} + 20% VAT: {tva}",
+    "compareToNeuf": "New-build (VEFA): {amount} ({rate}) — save {diff}",
+    "compareToAncien": "Existing ({dept}): {amount} ({rate}) — +{diff}",
+    "switchToNeuf": "Switch to New",
+    "switchToAncien": "Switch to Existing",
+    "copyBtn": "Copy breakdown",
+    "shareBtn": "Share",
+    "copied": "Breakdown copied to clipboard.",
+    "shared": "Summary shared.",
+    "shareFailed": "Could not copy automatically. Please select the text.",
+    "disclaimer": "Local estimate only (zero data uploaded). Based on the regulated French notary scale (Code de commerce art. A444-91) and 2025 Finance Act transfer taxes. Not formal legal or tax advice.",
+    "prefsTitle": "Calculation settings",
+    "disbursementsSetting": "Default disbursements & formalities (€)",
+    "discountSetting": "Apply optional 20% notary discount (portion > €100,000)",
+    "resetDefaults": "Reset to defaults",
+    "defaultsRestored": "Default settings restored.",
+    "undo": "Undo",
+    "guideTitle": "Understanding French notary fees",
+    "guideP1": "Despite the name “frais de notaire”, around 80% of the total in an existing property purchase goes to transfer taxes (DMTO) collected on behalf of the French State, department, and municipality.",
+    "guideP2": "Existing (~7–8%) vs New-build (~2–3%): off-plan (VEFA) or brand-new homes benefit from a reduced 0.715% land registration tax instead of 5.09%–6.32% in transfer taxes.",
+    "guideP3": "2025–2028 DMTO hike: the 2025 Finance Act allows French departments to raise their tax from 4.50% to 5.00%. First-time buyers (primo-accédants) acquiring a primary residence remain protected at 4.50%.",
+    "guideP4": "100% local & offline: every calculation runs locally on your device, even offline or from the standalone HTML file.",
+    "errorBanner": "An unexpected error occurred.",
+    "errorReset": "Reset & reload",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "otherApps": "See other tools by TaiOne ↗",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online."
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'fr' || base === 'en') return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Regulated French notary scale (Code de commerce art. A444-91) + DMTO (Loi de finances 2025).
+const SCALE_BRACKETS = [
+  { max: 6500, rate: 0.03870, key: 'bracket1' },
+  { max: 17000, rate: 0.01596, key: 'bracket2' },
+  { max: 60000, rate: 0.01064, key: 'bracket3' },
+  { max: Infinity, rate: 0.00799, key: 'bracket4' }
+];
+const TVA_RATE = 0.20;
+const MIN_EMOLUMENT_HT = 90;
+const DISCOUNT_THRESHOLD = 100000;
+const DISCOUNT_RATE = 0.20;
+const MUNICIPAL_RATE = 0.012;
+const STATE_ASSIETTE_RATE = 0.0237;
+const CSI_RATE = 0.001;
+const CSI_MIN = 15;
+const NEUF_TPF_RATE = 0.00715;
+const VALID_DMTO = ['5.00', '4.50', '3.80'];
+const CANONICAL_URL = 'https://peterkuo.github.io/fr-frais-notaire/';
+const STORAGE_KEY = 'fr-frais-notaire.state';
+const LANG_STORAGE_KEY = 'fr-frais-notaire.language';
+const DEFAULT_STATE = Object.freeze({
+  schemaVersion: 1,
+  price: 250000,
+  type: 'ancien',
+  dmto: '5.00',
+  disbursements: 1200,
+  discount: false
+});
+
+function computeNotaryFees({ price, type = 'ancien', dmto = '5.00', disbursements = 1200, discount = false }) {
+  const safePrice = Number.isFinite(price) && price > 0 ? Math.min(price, 1e9) : 0;
+  const safeType = type === 'neuf' ? 'neuf' : 'ancien';
+  const safeDmtoStr = VALID_DMTO.includes(String(dmto)) ? String(dmto) : '5.00';
+  const deptRate = Number(safeDmtoStr) / 100;
+  const safeDisb = safePrice === 0 ? 0 : Math.max(0, Math.min(15000, Number.isFinite(disbursements) ? disbursements : 1200));
+
+  let prev = 0;
+  let rawEmolHt = 0;
+  const brackets = SCALE_BRACKETS.map(b => {
+    const slice = Math.max(0, Math.min(safePrice, b.max) - prev);
+    const amount = slice * b.rate;
+    rawEmolHt += amount;
+    prev = b.max;
+    return { key: b.key, base: slice, rate: b.rate, amount };
+  });
+
+  let discountAmount = 0;
+  if (discount && safePrice > DISCOUNT_THRESHOLD) {
+    discountAmount = (safePrice - DISCOUNT_THRESHOLD) * 0.00799 * DISCOUNT_RATE;
+  }
+
+  let emolHtAfterDiscount = Math.max(0, rawEmolHt - discountAmount);
+  let floorApplied = false;
+  if (safePrice > 0 && emolHtAfterDiscount < MIN_EMOLUMENT_HT) {
+    emolHtAfterDiscount = MIN_EMOLUMENT_HT;
+    floorApplied = true;
+  }
+  const tva = emolHtAfterDiscount * TVA_RATE;
+  const emolumentsTtc = emolHtAfterDiscount + tva;
+
+  let deptTax = 0;
+  let municipalTax = 0;
+  let stateAssiette = 0;
+  let neufTpf = 0;
+  const csi = safePrice > 0 ? Math.max(CSI_MIN, safePrice * CSI_RATE) : 0;
+
+  if (safeType === 'ancien') {
+    deptTax = safePrice * deptRate;
+    municipalTax = safePrice * MUNICIPAL_RATE;
+    stateAssiette = deptTax * STATE_ASSIETTE_RATE;
+  } else {
+    neufTpf = safePrice * NEUF_TPF_RATE;
+  }
+
+  const taxesTotal = deptTax + municipalTax + stateAssiette + neufTpf + csi;
+  const total = taxesTotal + emolumentsTtc + safeDisb;
+  const rate = safePrice > 0 ? (total / safePrice) * 100 : 0;
+
+  return {
+    price: safePrice,
+    type: safeType,
+    dmto: safeDmtoStr,
+    deptRate,
+    taxes: { deptTax, municipalTax, stateAssiette, neufTpf, csi, total: taxesTotal },
+    emoluments: {
+      brackets,
+      rawHt: rawEmolHt,
+      discountAmount,
+      floorApplied,
+      ht: emolHtAfterDiscount,
+      tva,
+      ttc: emolumentsTtc
+    },
+    disbursements: safeDisb,
+    total,
+    totalBudget: safePrice + total,
+    rate
+  };
+}
+
+if (typeof document !== 'undefined') {
+  const el = id => document.getElementById(id);
+  const languageSelect = el('language');
+  const dialog = document.querySelector('dialog');
+  const toast = el('toast');
+  const toastText = el('toastText');
+  const toastAction = el('toastAction');
+  let toastTimer = 0;
+  let undoSnapshot = null;
+
+  function hideToast() {
+    clearTimeout(toastTimer);
+    if (!toast) return;
+    toast.classList.remove('show');
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+    if (toastAction) toastAction.hidden = true;
+  }
+
+  function showToast(message, durationMs = 2000, actionLabel = '', onAction = null) {
+    if (!toast || !toastText) return;
+    clearTimeout(toastTimer);
+    toastText.textContent = String(message ?? '');
+    if (toastAction) {
+      if (actionLabel && typeof onAction === 'function') {
+        toastAction.textContent = actionLabel;
+        toastAction.hidden = false;
+        toastAction.onclick = () => {
+          hideToast();
+          onAction();
+        };
+      } else {
+        toastAction.hidden = true;
+        toastAction.onclick = null;
+      }
+    }
+    if (typeof toast.showPopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+      try { toast.showPopover(); } catch {}
+    }
+    toast.classList.add('show');
+    toastTimer = setTimeout(hideToast, durationMs);
+  }
+
+  function showErrorFallback() {
+    const banner = el('errorFallback');
+    if (banner) banner.hidden = false;
+  }
+
+  window.addEventListener('error', showErrorFallback);
+  window.addEventListener('unhandledrejection', showErrorFallback);
+
+  let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+  try { choice ||= matchLanguage(localStorage.getItem(LANG_STORAGE_KEY)); } catch {}
+
+  el('version').textContent = RELEASE + ' · Beta';
+  languageSelect.add(new Option('', 'auto'));
+  for (const [code, text] of Object.entries(messages)) {
+    languageSelect.add(new Option(text.name, code));
+  }
+
+  function loadStoredState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return { ...DEFAULT_STATE };
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_STATE };
+      return {
+        schemaVersion: 1,
+        price: Number.isFinite(Number(parsed.price)) && Number(parsed.price) >= 0 ? Math.min(1e9, Math.round(Number(parsed.price))) : DEFAULT_STATE.price,
+        type: parsed.type === 'neuf' ? 'neuf' : 'ancien',
+        dmto: VALID_DMTO.includes(String(parsed.dmto)) ? String(parsed.dmto) : DEFAULT_STATE.dmto,
+        disbursements: Number.isFinite(Number(parsed.disbursements)) && Number(parsed.disbursements) >= 0 ? Math.min(15000, Math.round(Number(parsed.disbursements))) : DEFAULT_STATE.disbursements,
+        discount: Boolean(parsed.discount)
+      };
+    } catch {
+      return { ...DEFAULT_STATE };
+    }
+  }
+
+  function parseHashState(base) {
+    const rawHash = location.hash.replace(/^#/, '');
+    if (!rawHash) return base;
+    const params = new URLSearchParams(rawHash);
+    const next = { ...base };
+    if (params.has('price')) {
+      const p = Number(params.get('price'));
+      if (Number.isFinite(p) && p >= 0 && p <= 1e9) next.price = Math.round(p);
+    }
+    if (params.has('type')) {
+      const t = params.get('type');
+      if (t === 'ancien' || t === 'neuf') next.type = t;
+    }
+    if (params.has('dmto')) {
+      const d = params.get('dmto');
+      if (VALID_DMTO.includes(d)) next.dmto = d;
+    }
+    return next;
+  }
+
+  let state = parseHashState(loadStoredState());
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {}
+  }
+
+  function currentLang() {
+    return choice || detectLanguage(navigator.languages, navigator.language);
+  }
+
+  function formatEuro(amount, lang, decimals = 0) {
+    const locale = lang === 'fr' ? 'fr-FR' : 'en-GB';
+    return new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency: 'EUR',
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals
+    }).format(amount);
+  }
+
+  function formatPercent(pct, lang, decimals = 2) {
+    const locale = lang === 'fr' ? 'fr-FR' : 'en-GB';
+    return new Intl.NumberFormat(locale, {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals
+    }).format(pct) + (lang === 'fr' ? ' %' : '%');
+  }
+
+  function formatPlainNumber(n, lang) {
+    if (!n) return '';
+    const locale = lang === 'fr' ? 'fr-FR' : 'en-US';
+    return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(n);
+  }
+
+  function parseNumericInput(str) {
+    const digits = String(str ?? '').replace(/[^\d]/g, '');
+    if (!digits) return 0;
+    return Math.min(1e9, Number(digits));
+  }
+
+  function fillTemplate(tpl, vars) {
+    return tpl.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+  }
+
+  function buildShareText(res, lang) {
+    const t = messages[lang];
+    const typeLabel = res.type === 'ancien' ? t.typeAncien : t.typeNeuf;
+    const lines = [
+      `${t.appTitle} (${typeLabel}) — ${formatEuro(res.price, lang)}`,
+      `• ${t.totalLabel}: ${formatEuro(res.total, lang)} (${formatPercent(res.rate, lang)})`,
+      `• ${t.taxesLabel}: ${formatEuro(res.taxes.total, lang)}`,
+      `• ${t.emolumentsLabel}: ${formatEuro(res.emoluments.ttc, lang)}`,
+      `• ${t.disbursementsLabel}: ${formatEuro(res.disbursements, lang)}`,
+      `${t.totalBudgetLabel}: ${formatEuro(res.totalBudget, lang)}`
+    ];
+    return lines.join('\n');
+  }
+
+  function buildShareUrl() {
+    const params = new URLSearchParams({
+      price: String(state.price),
+      type: state.type,
+      dmto: state.dmto
+    });
+    const base = location.protocol === 'https:' && location.hostname === 'peterkuo.github.io'
+      ? location.origin + location.pathname
+      : CANONICAL_URL;
+    return base + '#' + params.toString();
+  }
+
+  function render() {
+    const lang = currentLang();
+    const t = messages[lang];
+    const res = computeNotaryFees(state);
+    const otherRes = computeNotaryFees({ ...state, type: state.type === 'ancien' ? 'neuf' : 'ancien' });
+
+    el('typeAncien').setAttribute('aria-pressed', String(state.type === 'ancien'));
+    el('typeNeuf').setAttribute('aria-pressed', String(state.type === 'neuf'));
+
+    const dmtoSelect = el('dmtoRate');
+    dmtoSelect.value = state.dmto;
+    dmtoSelect.disabled = state.type === 'neuf';
+    el('dmtoNeufHint').hidden = state.type !== 'neuf';
+
+    for (const chip of document.querySelectorAll('.chip')) {
+      const p = Number(chip.dataset.price);
+      chip.setAttribute('aria-pressed', String(state.price === p));
+    }
+
+    el('disbursementsInput').value = String(state.disbursements);
+    el('discountToggle').checked = Boolean(state.discount);
+
+    el('totalFees').textContent = formatEuro(res.total, lang);
+    el('totalRate').textContent = formatPercent(res.rate, lang);
+    el('totalBudget').textContent = formatEuro(res.totalBudget, lang);
+
+    const sum = res.total > 0 ? res.total : 1;
+    el('barTax').style.width = ((res.taxes.total / sum) * 100).toFixed(2) + '%';
+    el('barEmol').style.width = ((res.emoluments.ttc / sum) * 100).toFixed(2) + '%';
+    el('barDisb').style.width = ((res.disbursements / sum) * 100).toFixed(2) + '%';
+
+    el('taxTotal').textContent = formatEuro(res.taxes.total, lang);
+    if (res.type === 'ancien') {
+      const assiettePct = (Number(res.dmto) * STATE_ASSIETTE_RATE);
+      el('taxDetail').textContent = fillTemplate(t.taxDetailAncien, {
+        dept: formatPercent(Number(res.dmto), lang),
+        assiette: formatPercent(assiettePct, lang)
+      });
+    } else {
+      el('taxDetail').textContent = t.taxDetailNeuf;
+    }
+
+    el('emolTotal').textContent = formatEuro(res.emoluments.ttc, lang);
+    el('emolDetail').textContent = fillTemplate(t.emolDetail, {
+      ht: formatEuro(res.emoluments.ht, lang),
+      tva: formatEuro(res.emoluments.tva, lang)
+    });
+
+    const bList = el('bracketList');
+    bList.replaceChildren();
+    for (const b of res.emoluments.brackets) {
+      const li = document.createElement('li');
+      const lbl = document.createElement('span');
+      lbl.textContent = t[b.key];
+      const val = document.createElement('strong');
+      val.textContent = formatEuro(b.amount, lang, 2);
+      li.append(lbl, val);
+      bList.append(li);
+    }
+    if (res.emoluments.discountAmount > 0) {
+      const li = document.createElement('li');
+      const lbl = document.createElement('span');
+      lbl.textContent = t.bracketDiscount;
+      const val = document.createElement('strong');
+      val.textContent = '−' + formatEuro(res.emoluments.discountAmount, lang, 2);
+      li.append(lbl, val);
+      bList.append(li);
+    }
+    if (res.emoluments.floorApplied) {
+      const li = document.createElement('li');
+      const lbl = document.createElement('span');
+      lbl.textContent = t.bracketFloor;
+      const val = document.createElement('strong');
+      val.textContent = formatEuro(MIN_EMOLUMENT_HT, lang, 2);
+      li.append(lbl, val);
+      bList.append(li);
+    }
+    const tvaLi = document.createElement('li');
+    const tvaLbl = document.createElement('span');
+    tvaLbl.textContent = t.tvaLine;
+    const tvaVal = document.createElement('strong');
+    tvaVal.textContent = formatEuro(res.emoluments.tva, lang, 2);
+    tvaLi.append(tvaLbl, tvaVal);
+    bList.append(tvaLi);
+
+    el('disbTotal').textContent = formatEuro(res.disbursements, lang);
+
+    const diff = Math.abs(res.total - otherRes.total);
+    if (state.type === 'ancien') {
+      el('compareText').textContent = fillTemplate(t.compareToNeuf, {
+        amount: formatEuro(otherRes.total, lang),
+        rate: formatPercent(otherRes.rate, lang),
+        diff: formatEuro(diff, lang)
+      });
+      el('switchCompare').textContent = t.switchToNeuf;
+    } else {
+      el('compareText').textContent = fillTemplate(t.compareToAncien, {
+        dept: formatPercent(Number(state.dmto), lang),
+        amount: formatEuro(otherRes.total, lang),
+        rate: formatPercent(otherRes.rate, lang),
+        diff: formatEuro(diff, lang)
+      });
+      el('switchCompare').textContent = t.switchToAncien;
+    }
+  }
+
+  function translate() {
+    const code = currentLang();
+    const t = messages[code];
+    document.documentElement.lang = code;
+    document.documentElement.dir = 'ltr';
+    document.title = t.appTitle + ' · FR';
+    languageSelect.options[0].textContent = t.auto;
+    languageSelect.value = choice || 'auto';
+    for (const id of ['language', 'help', 'close']) {
+      el(id).setAttribute('aria-label', t[id]);
+    }
+    for (const node of document.querySelectorAll('[data-text]')) {
+      const key = node.dataset.text;
+      if (t[key] !== undefined) node.textContent = t[key];
+    }
+    const priceInput = el('priceInput');
+    if (document.activeElement !== priceInput) {
+      priceInput.value = state.price ? formatPlainNumber(state.price, code) : '';
+    }
+    const fb = el('feedback');
+    if (fb) {
+      const ver = typeof RELEASE === 'string' ? RELEASE : '';
+      const params = new URLSearchParams({ app: 'fr-frais-notaire', v: ver, lang: code });
+      fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+    }
+    render();
+  }
+
+  languageSelect.onchange = () => {
+    choice = matchLanguage(languageSelect.value);
+    try {
+      if (choice) localStorage.setItem(LANG_STORAGE_KEY, choice);
+      else localStorage.removeItem(LANG_STORAGE_KEY);
+    } catch {}
+    if (location.protocol !== 'file:') {
+      const url = new URL(location.href);
+      url.searchParams.delete('lang');
+      history.replaceState(null, '', url);
+    }
+    translate();
+  };
+
+  window.addEventListener('languagechange', () => {
+    if (!choice) translate();
+  });
+
+  el('help').onclick = () => dialog.showModal();
+
+  el('typeAncien').onclick = () => {
+    state.type = 'ancien';
+    saveState();
+    render();
+  };
+
+  el('typeNeuf').onclick = () => {
+    state.type = 'neuf';
+    saveState();
+    render();
+  };
+
+  el('switchCompare').onclick = () => {
+    state.type = state.type === 'ancien' ? 'neuf' : 'ancien';
+    saveState();
+    render();
+  };
+
+  const priceInput = el('priceInput');
+  priceInput.addEventListener('input', () => {
+    state.price = parseNumericInput(priceInput.value);
+    saveState();
+    render();
+  });
+  priceInput.addEventListener('blur', () => {
+    priceInput.value = state.price ? formatPlainNumber(state.price, currentLang()) : '';
+  });
+
+  for (const id of ['preset150', 'preset250', 'preset350', 'preset500']) {
+    el(id).onclick = () => {
+      state.price = Number(el(id).dataset.price);
+      priceInput.value = formatPlainNumber(state.price, currentLang());
+      saveState();
+      render();
+    };
+  }
+
+  el('dmtoRate').onchange = () => {
+    state.dmto = VALID_DMTO.includes(el('dmtoRate').value) ? el('dmtoRate').value : '5.00';
+    saveState();
+    render();
+  };
+
+  el('disbursementsInput').addEventListener('input', () => {
+    const val = Number(el('disbursementsInput').value);
+    state.disbursements = Number.isFinite(val) && val >= 0 ? Math.min(15000, Math.round(val)) : 0;
+    saveState();
+    render();
+  });
+
+  el('discountToggle').onchange = () => {
+    state.discount = el('discountToggle').checked;
+    saveState();
+    render();
+  };
+
+  el('resetDefaults').onclick = () => {
+    const lang = currentLang();
+    const t = messages[lang];
+    undoSnapshot = { ...state };
+    state = { ...DEFAULT_STATE };
+    priceInput.value = formatPlainNumber(state.price, lang);
+    saveState();
+    render();
+    showToast(t.defaultsRestored, 4200, t.undo, () => {
+      if (!undoSnapshot) return;
+      state = { ...undoSnapshot };
+      undoSnapshot = null;
+      priceInput.value = state.price ? formatPlainNumber(state.price, currentLang()) : '';
+      saveState();
+      render();
+    });
+  };
+
+  el('errorReset').onclick = () => {
+    try { localStorage.removeItem(STORAGE_KEY); } catch {}
+    state = { ...DEFAULT_STATE };
+    const banner = el('errorFallback');
+    if (banner) banner.hidden = true;
+    translate();
+  };
+
+  async function copyText(text) {
+    if (navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {}
+    }
+    return false;
+  }
+
+  el('copyBtn').onclick = async () => {
+    const lang = currentLang();
+    const t = messages[lang];
+    const res = computeNotaryFees(state);
+    const ok = await copyText(buildShareText(res, lang));
+    showToast(ok ? t.copied : t.shareFailed);
+  };
+
+  el('shareBtn').onclick = async () => {
+    const lang = currentLang();
+    const t = messages[lang];
+    const res = computeNotaryFees(state);
+    const url = buildShareUrl();
+    const text = buildShareText(res, lang);
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: t.appTitle, text, url });
+        showToast(t.shared);
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    const ok = await copyText(text + '\n' + url);
+    showToast(ok ? t.copied : t.shareFailed);
+  };
+
+  document.addEventListener('keydown', event => {
+    if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const tag = document.activeElement?.tagName;
+      if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT' && !dialog.open) {
+        event.preventDefault();
+        dialog.showModal();
+      }
+    }
+  });
+
+  translate();
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = { computeNotaryFees };
+}
+</script>
+</body>
+</html>
