@@ -170,7 +170,7 @@ if (typeof document !== 'undefined') {
       if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_STATE };
       return {
         schemaVersion: 1,
-        price: Number.isFinite(Number(parsed.price)) && Number(parsed.price) >= 0 ? Math.min(1e9, Math.round(Number(parsed.price))) : DEFAULT_STATE.price,
+        price: Object.hasOwn(parsed, 'price') ? parseNumericInput(parsed.price) : DEFAULT_STATE.price,
         type: parsed.type === 'neuf' ? 'neuf' : 'ancien',
         dmto: VALID_DMTO.includes(String(parsed.dmto)) ? String(parsed.dmto) : DEFAULT_STATE.dmto,
         disbursements: Number.isFinite(Number(parsed.disbursements)) && Number(parsed.disbursements) >= 0 ? Math.min(15000, Math.round(Number(parsed.disbursements))) : DEFAULT_STATE.disbursements,
@@ -187,8 +187,7 @@ if (typeof document !== 'undefined') {
     const params = new URLSearchParams(rawHash);
     const next = { ...base };
     if (params.has('price')) {
-      const p = Number(params.get('price'));
-      if (Number.isFinite(p) && p >= 0 && p <= 1e9) next.price = Math.round(p);
+      next.price = parseNumericInput(params.get('price'));
     }
     if (params.has('type')) {
       const t = params.get('type');
@@ -238,9 +237,12 @@ if (typeof document !== 'undefined') {
   }
 
   function parseNumericInput(str) {
-    const digits = String(str ?? '').replace(/[^\d]/g, '');
-    if (!digits) return 0;
-    return Math.min(1e9, Number(digits));
+    const text = String(str ?? '').trim();
+    const grouped = /^[1-9]\d{0,2}(?:[ \u00a0\u202f]\d{3})+$/.test(text);
+    const english = currentLang() === 'en' && /^[1-9]\d{0,2}(?:,\d{3})+$/.test(text);
+    if (!/^\d+$/.test(text) && !grouped && !english) return null;
+    const price = Number(text.replace(/[ ,\u00a0\u202f]/g, ''));
+    return price > 0 && price <= 1e9 ? price : null;
   }
 
   function fillTemplate(tpl, vars) {
@@ -276,8 +278,6 @@ if (typeof document !== 'undefined') {
   function render() {
     const lang = currentLang();
     const t = messages[lang];
-    const res = computeNotaryFees(state);
-    const otherRes = computeNotaryFees({ ...state, type: state.type === 'ancien' ? 'neuf' : 'ancien' });
 
     el('typeAncien').setAttribute('aria-pressed', String(state.type === 'ancien'));
     el('typeNeuf').setAttribute('aria-pressed', String(state.type === 'neuf'));
@@ -295,6 +295,19 @@ if (typeof document !== 'undefined') {
     el('disbursementsInput').value = String(state.disbursements);
     el('discountToggle').checked = Boolean(state.discount);
 
+    const invalid = state.price === null;
+    el('priceInput').setAttribute('aria-invalid', String(invalid));
+    el('priceHint').textContent = invalid ? t.priceError : t.priceHint;
+    for (const id of ['copyBtn', 'shareBtn', 'switchCompare']) el(id).disabled = invalid;
+    if (invalid) {
+      for (const id of ['totalFees', 'totalRate', 'totalBudget', 'taxTotal', 'emolTotal', 'disbTotal']) el(id).textContent = '—';
+      for (const id of ['taxDetail', 'emolDetail', 'compareText']) el(id).textContent = '';
+      for (const id of ['barTax', 'barEmol', 'barDisb']) el(id).style.width = '0%';
+      el('bracketList').replaceChildren();
+      return;
+    }
+    const res = computeNotaryFees(state);
+    const otherRes = computeNotaryFees({ ...state, type: state.type === 'ancien' ? 'neuf' : 'ancien' });
     el('totalFees').textContent = formatEuro(res.total, lang);
     el('totalRate').textContent = formatPercent(res.rate, lang);
     el('totalBudget').textContent = formatEuro(res.totalBudget, lang);
@@ -395,7 +408,7 @@ if (typeof document !== 'undefined') {
       if (t[key] !== undefined) node.textContent = t[key];
     }
     const priceInput = el('priceInput');
-    if (document.activeElement !== priceInput) {
+    if (state.price !== null && document.activeElement !== priceInput) {
       priceInput.value = state.price ? formatPlainNumber(state.price, code) : '';
     }
     const fb = el('feedback');
@@ -446,12 +459,14 @@ if (typeof document !== 'undefined') {
   };
 
   const priceInput = el('priceInput');
+  if (state.price === null) priceInput.value = '';
   priceInput.addEventListener('input', () => {
     state.price = parseNumericInput(priceInput.value);
     saveState();
     render();
   });
   priceInput.addEventListener('blur', () => {
+    if (state.price === null) return;
     priceInput.value = state.price ? formatPlainNumber(state.price, currentLang()) : '';
   });
 
@@ -520,6 +535,7 @@ if (typeof document !== 'undefined') {
   }
 
   el('copyBtn').onclick = async () => {
+    if (state.price === null) return;
     const lang = currentLang();
     const t = messages[lang];
     const res = computeNotaryFees(state);
@@ -528,6 +544,7 @@ if (typeof document !== 'undefined') {
   };
 
   el('shareBtn').onclick = async () => {
+    if (state.price === null) return;
     const lang = currentLang();
     const t = messages[lang];
     const res = computeNotaryFees(state);
