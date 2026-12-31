@@ -20,6 +20,10 @@
 
 - **離線單檔外連白名單同步**：`index.html` 在「？」底部同時包含 `#otherApps`（`webApps/`）與 `#feedback`（`webApps/feedback/`），因此 `tools/verify.mjs` 的 `offline.html` 外連檢查只放行這兩個精確連結，其餘外部 `href`/`src` 仍一律禁止。
 - **Beta 標記與 `version.js` 格式相容**：`sw.js`、`prepare-preview.mjs`、`catalog.mjs` 等共用工具強制要求 `version.js` 為 `const RELEASE = 'v001';` 純三位數字格式，故 `Beta` 標記僅於 `app.js` 渲染頁首時組合為 `v001 · Beta`。
+- **`calculator-kit` 單一引擎與 `1e-8 EUR` 精確計算（v004）**：以 `calc-kit.js` + `calc-descriptor.js` 全面取代舊浮點引擎，所有稅費與累進酬金先在 `1e-8 EUR` BigInt 精確計算再 `HALF_UP` 捨入至分，修正舊版 4 例 IEEE-754 半分位漂移（`650795`、`160385645`、`17435`、`8375`）。舊版函式僅封存於 `tools/legacy-calc-baseline.cjs` 供三方對拍。
+- **踩坑：`format.group: " "` 與 `allowSpaceGrouping: true` 衝突**：`calculator-kit` 的 `numeric.mjs` 在空白千分位分支誤把空白 `effGroup` 視為混用分隔符，故 `descriptor.json` 暫依 `fr-quotient-familial` 慣例設 `format.group: "."`，並已透過 `audit.mjs submit` 投遞共用庫修復提案。
+- **手機頂列單行收斂（v004）**：將 `region-tag` 拆為 `FR` 短碼與可於 `≤ 600px` 隱藏的 `.region-detail`，並讓 `.title-group` 縱向排列標題與版號，使 `390×844` 頂列穩定為單行且零截字。
+- **既有儲存鍵非破壞性保護（v004）**：沿用 `fr-frais-notaire.state`（`schemaVersion: 1`）與 `fr-frais-notaire.language`；遇損毀 JSON 或未來 `schemaVersion > 1` 時僅降級顯示預設值，不自動覆寫原儲存字串。
 
 ### 🚫 故意不做／已否決方案（Anti-Patterns）
 

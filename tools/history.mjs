@@ -26,9 +26,15 @@ function enableDownload() {
 }
 
 export function fixedHTML(html, version, license) {
-  const feedbackFree = String(html || '')
+  // Only the published v003 used this exact link. Preserve its original markup in the archive.
+  const legacyLink = "<a id=\"otherApps\" href=\"https://peterkuo.github.io/webApps/\" target=\"_blank\" rel=\"noopener noreferrer\" data-text=\"otherApps\">See other tools by TaiOne ↗</a>";
+  const legacy = version === 'v003';
+  const directory = legacy ? legacyLink : "<a id=\"moreApps\" href=\"https://peterkuo.github.io/webApps/\" target=\"_blank\" rel=\"noopener noreferrer\" data-text=\"otherApps\">";
+  if (html.split(directory).length !== 2) throw Error('Expected one directory link for '+version);
+  const checkedHtml = legacy ? html.replace(legacyLink, '') : html;
+  const feedbackFree = String(checkedHtml || '')
     .replace(/<a id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?[^"]*" target="_blank" rel="noopener noreferrer" data-text="feedback">[^<]*<\/a>/g, '')
-    .replace(/<a id="otherApps" href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer" data-text="otherApps">[^<]*<\/a>/g, '');
+    .replace(/<a id="moreApps" href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer" data-text="otherApps">[^<]*<\/a>/g, '');
   if (!/^v\d{3,}$/.test(version) || !html.includes("const RELEASE = '"+version+"';") ||
       !html.includes('<head>') || !html.includes('</body>') ||
       !license.trim() || !html.includes(license.trim().replaceAll('&','&amp;').replaceAll('<','&lt;')) ||

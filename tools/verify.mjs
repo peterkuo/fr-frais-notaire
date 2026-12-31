@@ -10,7 +10,7 @@ import { validateDirectoryNames } from './directory-names.mjs';
 
 const require = createRequire(import.meta.url);
 const { messages, detectLanguage } = require('../locales.js');
-const { computeNotaryFees } = require('../app.js');
+const { computeNotaryFees, LAW_META, checkReviewDue, calculateFromKit, normalizeStoredState } = require('../app.js');
 const read = file => readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
 
 test('manual update instructions require a visible update control', () => {
@@ -74,7 +74,7 @@ test('one portable file with same version and full license', () => {
   assert.ok(html.includes(read('version.js').trim()));
   const stripped = html
     .replace(/<a id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?[^"]*" target="_blank" rel="noopener noreferrer" data-text="feedback">[^<]*<\/a>/g, '')
-    .replace(/<a id="otherApps" href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer" data-text="otherApps">[^<]*<\/a>/g, '');
+    .replace(/<a id="moreApps" href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer" data-text="otherApps">[^<]*<\/a>/g, '');
   assert.doesNotMatch(stripped, /(?:href|src)\s*=|goatcounter|google-site-verification/i);
   assert.match(html, /id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?app=[^"&]+&amp;lang=en"/);
   assert.doesNotMatch(read('style.css'), /@import\b|url\(/i);
@@ -382,4 +382,74 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     const wired = new RegExp(`(['"\`#])${escaped}\\b`).test(scripts);
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
+});
+
+test('LAW_META and reviewDue check (R130/R196, Europe/Paris)', () => {
+  assert.equal(LAW_META.region, 'FR');
+  assert.equal(LAW_META.effectiveFrom, '2026-01-01');
+  assert.equal(LAW_META.effectiveTo, '2026-12-31');
+  assert.equal(LAW_META.reviewDue, '2027-01-15');
+  assert.equal(LAW_META.timeZone, 'Europe/Paris');
+  assert.match(LAW_META.officialUrl, /^https:\/\/www\.service-public\.fr\//);
+  assert.equal(checkReviewDue(new Date('2027-01-15T22:59:59Z')).due, false);
+  assert.equal(checkReviewDue(new Date('2027-01-15T23:00:01Z')).due, true);
+});
+
+test('calculator-kit single-engine matches all independent Oracle cases and fixes legacy float drift', () => {
+  const oracleDoc = JSON.parse(read('tools/oracles/index.json'));
+  const desc = JSON.parse(read('tools/calculator-kit/descriptor.json'));
+  assert.equal(desc.privacy.share, 'allowlist');
+  assert.deepEqual([...desc.privacy.shareFields].sort(), ['dmto', 'price', 'type']);
+  for (const f of desc.privacy.shareFields) {
+    assert.equal(desc.inputs.find(i => i.id === f)?.privacy, 'public');
+  }
+  for (const oc of oracleDoc.cases) {
+    const res = calculateFromKit(oc.input, { evaluationDate: oc.evaluationDate });
+    assert.equal(res.actionsAllowed, true, oc.id);
+    for (const [field, expected] of Object.entries(oc.expected)) {
+      const actual = res.snapshot.outputs[field];
+      assert.equal(typeof actual === 'bigint' ? actual.toString() : actual, expected, `${oc.id}.${field}`);
+    }
+    const api = computeNotaryFees({
+      price: Number(oc.input.price),
+      type: oc.input.type,
+      dmto: oc.input.dmto,
+      disbursements: Number(oc.input.disbursements),
+      discount: Boolean(oc.input.discount)
+    });
+    if (oc.expected.totalFeesCents !== undefined) {
+      assert.equal(String(api.cents.total), oc.expected.totalFeesCents, `${oc.id}.api.total`);
+    }
+  }
+  // 4 IEEE-754 half-cent rounding drift regressions fixed by exact BigInt arithmetic
+  assert.equal(computeNotaryFees({ price: 650795, type: 'ancien', dmto: '4.50', disbursements: 5832 }).cents.csi, 65080);
+  assert.equal(computeNotaryFees({ price: 160385645, type: 'ancien', dmto: '3.80', disbursements: 3628 }).cents.csi, 16038565);
+  assert.equal(computeNotaryFees({ price: 17435, type: 'neuf', dmto: '4.50', disbursements: 305 }).cents.csi, 1744);
+  const float8375 = computeNotaryFees({ price: 8375, type: 'neuf', dmto: '3.80', disbursements: 13061, discount: true });
+  assert.equal(float8375.cents.emolRawHt, 28148);
+  assert.equal(float8375.cents.emolTva, 5630);
+});
+
+test('non-destructive storage preservation and bidirectional rollback round-trip', () => {
+  const parsePrice = v => {
+    const n = Number(String(v ?? '').trim());
+    return Number.isInteger(n) && n > 0 && n <= 1e9 ? n : null;
+  };
+  const v1 = { schemaVersion: 1, price: 320000, type: 'neuf', dmto: '4.50', disbursements: 950, discount: true };
+  const upgraded = normalizeStoredState(v1, parsePrice);
+  assert.equal(upgraded.status, 'ok');
+  assert.equal(upgraded.preserveRaw, false);
+  assert.deepEqual(upgraded.state, v1);
+
+  const edited = { ...upgraded.state, price: 410000, type: 'ancien', dmto: '3.80', disbursements: 1400, discount: false };
+  const rolledBack = normalizeStoredState(JSON.parse(JSON.stringify(edited)), parsePrice);
+  assert.deepEqual(rolledBack.state, edited);
+
+  const future = normalizeStoredState({ schemaVersion: 99, price: 500000, extra: 'keep' }, parsePrice);
+  assert.equal(future.status, 'future-schema');
+  assert.equal(future.preserveRaw, true);
+
+  const corrupt = normalizeStoredState(null, parsePrice);
+  assert.equal(corrupt.status, 'invalid');
+  assert.equal(corrupt.preserveRaw, true);
 });

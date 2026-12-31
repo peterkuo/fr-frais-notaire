@@ -1,21 +1,41 @@
 'use strict';
 
-// Regulated French notary scale (Code de commerce art. A444-91) + DMTO (Loi de finances 2025).
-const SCALE_BRACKETS = [
-  { max: 6500, rate: 0.03870, key: 'bracket1' },
-  { max: 17000, rate: 0.01596, key: 'bracket2' },
-  { max: 60000, rate: 0.01064, key: 'bracket3' },
-  { max: Infinity, rate: 0.00799, key: 'bracket4' }
+// Single-engine runtime backed by calculator-kit (calc-kit.js + calc-descriptor.js).
+// Statutory basis: Code de commerce art. A444-91, Arrêté du 26 février 2016, Loi de finances 2025/2026.
+const _CK = (typeof module !== 'undefined' && module.exports)
+  ? require('./calc-kit.js')
+  : globalThis.CalculatorKit;
+const _DESC = (typeof module !== 'undefined' && module.exports)
+  ? require('./calc-descriptor.js')
+  : globalThis.CalculatorDescriptor;
+
+if (!_CK || !_DESC) {
+  throw new Error('fr-frais-notaire: calc-kit.js and calc-descriptor.js must load before app.js');
+}
+
+const _engine = _CK.createCalculatorEngine(_DESC);
+
+const LAW_META = Object.freeze({
+  region: _DESC.LAW_META.region,
+  jurisdiction: _DESC.LAW_META.jurisdiction,
+  taxYear: _DESC.LAW_META.taxYear,
+  effectiveFrom: _DESC.LAW_META.effectiveFrom,
+  effectiveTo: _DESC.LAW_META.effectiveTo,
+  reviewDue: _DESC.LAW_META.reviewDue,
+  authority: _DESC.LAW_META.authority,
+  officialUrl: _DESC.LAW_META.officialUrl,
+  checkedAt: _DESC.LAW_META.checkedAt,
+  timeZone: _DESC.LAW_META.timeZone
+});
+
+const SCALE_META = [
+  { key: 'bracket1', rate: 0.03870 },
+  { key: 'bracket2', rate: 0.01596 },
+  { key: 'bracket3', rate: 0.01064 },
+  { key: 'bracket4', rate: 0.00799 }
 ];
-const TVA_RATE = 0.20;
 const MIN_EMOLUMENT_HT = 90;
-const DISCOUNT_THRESHOLD = 100000;
-const DISCOUNT_RATE = 0.20;
-const MUNICIPAL_RATE = 0.012;
 const STATE_ASSIETTE_RATE = 0.0237;
-const CSI_RATE = 0.001;
-const CSI_MIN = 15;
-const NEUF_TPF_RATE = 0.00715;
 const VALID_DMTO = ['5.00', '4.50', '3.80'];
 const CANONICAL_URL = 'https://peterkuo.github.io/fr-frais-notaire/';
 const STORAGE_KEY = 'fr-frais-notaire.state';
@@ -29,74 +49,149 @@ const DEFAULT_STATE = Object.freeze({
   discount: false
 });
 
+function checkReviewDue(now = new Date()) {
+  return _CK.checkLawReviewDue(LAW_META, now);
+}
+
+function exact1e8ToNumber(bigVal) {
+  return Number(bigVal) / 1e8;
+}
+
+function calculateFromKit(rawInputs, options = {}) {
+  return _engine.evaluate(rawInputs, options);
+}
+
 function computeNotaryFees({ price, type = 'ancien', dmto = '5.00', disbursements = 1200, discount = false }) {
-  const safePrice = Number.isFinite(price) && price > 0 ? Math.min(price, 1e9) : 0;
   const safeType = type === 'neuf' ? 'neuf' : 'ancien';
   const safeDmtoStr = VALID_DMTO.includes(String(dmto)) ? String(dmto) : '5.00';
   const deptRate = Number(safeDmtoStr) / 100;
-  const safeDisb = safePrice === 0 ? 0 : Math.max(0, Math.min(15000, Number.isFinite(disbursements) ? disbursements : 1200));
+  const safePrice = Number.isFinite(price) && price > 0 ? Math.min(Math.round(price), 1e9) : 0;
 
-  let prev = 0;
-  let rawEmolHt = 0;
-  const brackets = SCALE_BRACKETS.map(b => {
-    const slice = Math.max(0, Math.min(safePrice, b.max) - prev);
-    const amount = slice * b.rate;
-    rawEmolHt += amount;
-    prev = b.max;
-    return { key: b.key, base: slice, rate: b.rate, amount };
+  if (safePrice === 0) {
+    return {
+      price: 0,
+      type: safeType,
+      dmto: safeDmtoStr,
+      deptRate,
+      taxes: { deptTax: 0, municipalTax: 0, stateAssiette: 0, neufTpf: 0, csi: 0, total: 0 },
+      emoluments: {
+        brackets: SCALE_META.map(m => ({ key: m.key, base: 0, rate: m.rate, amount: 0 })),
+        rawHt: 0,
+        discountAmount: 0,
+        floorApplied: false,
+        ht: 0,
+        tva: 0,
+        ttc: 0
+      },
+      disbursements: 0,
+      total: 0,
+      totalBudget: 0,
+      rate: 0,
+      cents: {
+        transferTax: 0,
+        csi: 0,
+        taxesTotal: 0,
+        emolRawHt: 0,
+        emolDiscount: 0,
+        emolHt: 0,
+        emolTva: 0,
+        emolTtc: 0,
+        total: 0,
+        totalBudget: 0,
+        effectiveRateBps: 0
+      }
+    };
+  }
+
+  const safeDisb = Math.max(0, Math.min(15000, Number.isFinite(disbursements) ? Math.round(disbursements) : 1200));
+  const kitRes = _engine.evaluate({
+    price: String(safePrice),
+    type: safeType,
+    dmto: safeDmtoStr,
+    disbursements: String(safeDisb),
+    discount: Boolean(discount)
   });
 
-  let discountAmount = 0;
-  if (discount && safePrice > DISCOUNT_THRESHOLD) {
-    discountAmount = (safePrice - DISCOUNT_THRESHOLD) * 0.00799 * DISCOUNT_RATE;
+  if (!kitRes.actionsAllowed || !kitRes.snapshot) {
+    throw new Error('calculator-kit evaluation failed: ' + (kitRes.reason || 'unknown'));
   }
 
-  let emolHtAfterDiscount = Math.max(0, rawEmolHt - discountAmount);
-  let floorApplied = false;
-  if (safePrice > 0 && emolHtAfterDiscount < MIN_EMOLUMENT_HT) {
-    emolHtAfterDiscount = MIN_EMOLUMENT_HT;
-    floorApplied = true;
-  }
-  const tva = emolHtAfterDiscount * TVA_RATE;
-  const emolumentsTtc = emolHtAfterDiscount + tva;
+  const out = kitRes.snapshot.outputs;
+  const brackets = out.emolBrackets.map((b, i) => ({
+    key: SCALE_META[i].key,
+    base: Number(b.taxable) / 1e5,
+    rate: SCALE_META[i].rate,
+    amount: Number(b.unroundedNum / 100000n) / 1e5
+  }));
 
-  let deptTax = 0;
-  let municipalTax = 0;
-  let stateAssiette = 0;
-  let neufTpf = 0;
-  const csi = safePrice > 0 ? Math.max(CSI_MIN, safePrice * CSI_RATE) : 0;
-
-  if (safeType === 'ancien') {
-    deptTax = safePrice * deptRate;
-    municipalTax = safePrice * MUNICIPAL_RATE;
-    stateAssiette = deptTax * STATE_ASSIETTE_RATE;
-  } else {
-    neufTpf = safePrice * NEUF_TPF_RATE;
-  }
-
-  const taxesTotal = deptTax + municipalTax + stateAssiette + neufTpf + csi;
-  const total = taxesTotal + emolumentsTtc + safeDisb;
-  const rate = safePrice > 0 ? (total / safePrice) * 100 : 0;
+  const total = exact1e8ToNumber(out.total1e8);
+  const totalBudget = exact1e8ToNumber(out.totalBudget1e8);
 
   return {
     price: safePrice,
     type: safeType,
     dmto: safeDmtoStr,
     deptRate,
-    taxes: { deptTax, municipalTax, stateAssiette, neufTpf, csi, total: taxesTotal },
+    taxes: {
+      deptTax: exact1e8ToNumber(out.deptTax1e8),
+      municipalTax: exact1e8ToNumber(out.municipalTax1e8),
+      stateAssiette: exact1e8ToNumber(out.stateAssiette1e8),
+      neufTpf: exact1e8ToNumber(out.neufTpf1e8),
+      csi: exact1e8ToNumber(out.csi1e8),
+      total: exact1e8ToNumber(out.taxesTotal1e8)
+    },
     emoluments: {
       brackets,
-      rawHt: rawEmolHt,
-      discountAmount,
-      floorApplied,
-      ht: emolHtAfterDiscount,
-      tva,
-      ttc: emolumentsTtc
+      rawHt: exact1e8ToNumber(out.emolRawHt1e8),
+      discountAmount: exact1e8ToNumber(out.emolDiscount1e8),
+      floorApplied: Boolean(out.floorApplied),
+      ht: exact1e8ToNumber(out.emolHt1e8),
+      tva: exact1e8ToNumber(out.emolTva1e8),
+      ttc: exact1e8ToNumber(out.emolTtc1e8)
     },
     disbursements: safeDisb,
     total,
-    totalBudget: safePrice + total,
-    rate
+    totalBudget,
+    rate: Number(out.effectiveRateBps) / 100,
+    cents: {
+      transferTax: Number(out.transferTaxCents),
+      csi: Number(out.csiCents),
+      taxesTotal: Number(out.taxesTotalCents),
+      emolRawHt: Number(out.emolRawHtCents),
+      emolDiscount: Number(out.emolDiscountCents),
+      emolHt: Number(out.emolHtCents),
+      emolTva: Number(out.emolTvaCents),
+      emolTtc: Number(out.emolTtcCents),
+      total: Number(out.totalFeesCents),
+      totalBudget: Number(out.totalBudgetCents),
+      effectiveRateBps: Number(out.effectiveRateBps)
+    }
+  };
+}
+
+function normalizeStoredState(parsed, parsePriceFn) {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return { status: 'invalid', state: { ...DEFAULT_STATE }, preserveRaw: true };
+  }
+  if (typeof parsed.schemaVersion === 'number' && parsed.schemaVersion > 1) {
+    return { status: 'future-schema', state: { ...DEFAULT_STATE }, preserveRaw: true };
+  }
+  const hasValidPrice = Object.hasOwn(parsed, 'price');
+  const nextPrice = hasValidPrice ? parsePriceFn(parsed.price) : DEFAULT_STATE.price;
+  const nextDisb = Number.isFinite(Number(parsed.disbursements)) && Number(parsed.disbursements) >= 0
+    ? Math.min(15000, Math.round(Number(parsed.disbursements)))
+    : DEFAULT_STATE.disbursements;
+  return {
+    status: 'ok',
+    preserveRaw: false,
+    state: {
+      schemaVersion: 1,
+      price: nextPrice,
+      type: parsed.type === 'neuf' ? 'neuf' : 'ancien',
+      dmto: VALID_DMTO.includes(String(parsed.dmto)) ? String(parsed.dmto) : DEFAULT_STATE.dmto,
+      disbursements: nextDisb,
+      discount: Boolean(parsed.discount)
+    }
   };
 }
 
@@ -109,6 +204,7 @@ if (typeof document !== 'undefined') {
   const toastAction = el('toastAction');
   let toastTimer = 0;
   let undoSnapshot = null;
+  let preserveExistingStorage = false;
 
   function hideToast() {
     clearTimeout(toastTimer);
@@ -162,21 +258,29 @@ if (typeof document !== 'undefined') {
     languageSelect.add(new Option(text.name, code));
   }
 
+  function currentLang() {
+    return choice || detectLanguage(navigator.languages, navigator.language);
+  }
+
+  function parseNumericInput(str) {
+    const text = String(str ?? '').trim();
+    const grouped = /^[1-9]\d{0,2}(?:[ \u00a0\u202f]\d{3})+$/.test(text);
+    const english = currentLang() === 'en' && /^[1-9]\d{0,2}(?:,\d{3})+$/.test(text);
+    if (!/^\d+$/.test(text) && !grouped && !english) return null;
+    const price = Number(text.replace(/[ ,\u00a0\u202f]/g, ''));
+    return price > 0 && price <= 1e9 ? price : null;
+  }
+
   function loadStoredState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return { ...DEFAULT_STATE };
       const parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_STATE };
-      return {
-        schemaVersion: 1,
-        price: Object.hasOwn(parsed, 'price') ? parseNumericInput(parsed.price) : DEFAULT_STATE.price,
-        type: parsed.type === 'neuf' ? 'neuf' : 'ancien',
-        dmto: VALID_DMTO.includes(String(parsed.dmto)) ? String(parsed.dmto) : DEFAULT_STATE.dmto,
-        disbursements: Number.isFinite(Number(parsed.disbursements)) && Number(parsed.disbursements) >= 0 ? Math.min(15000, Math.round(Number(parsed.disbursements))) : DEFAULT_STATE.disbursements,
-        discount: Boolean(parsed.discount)
-      };
+      const norm = normalizeStoredState(parsed, parseNumericInput);
+      if (norm.preserveRaw) preserveExistingStorage = true;
+      return norm.state;
     } catch {
+      preserveExistingStorage = true;
       return { ...DEFAULT_STATE };
     }
   }
@@ -203,13 +307,10 @@ if (typeof document !== 'undefined') {
   let state = parseHashState(loadStoredState());
 
   function saveState() {
+    if (preserveExistingStorage) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {}
-  }
-
-  function currentLang() {
-    return choice || detectLanguage(navigator.languages, navigator.language);
   }
 
   function formatEuro(amount, lang, decimals = 0) {
@@ -234,15 +335,6 @@ if (typeof document !== 'undefined') {
     if (!n) return '';
     const locale = lang === 'fr' ? 'fr-FR' : 'en-US';
     return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(n);
-  }
-
-  function parseNumericInput(str) {
-    const text = String(str ?? '').trim();
-    const grouped = /^[1-9]\d{0,2}(?:[ \u00a0\u202f]\d{3})+$/.test(text);
-    const english = currentLang() === 'en' && /^[1-9]\d{0,2}(?:,\d{3})+$/.test(text);
-    if (!/^\d+$/.test(text) && !grouped && !english) return null;
-    const price = Number(text.replace(/[ ,\u00a0\u202f]/g, ''));
-    return price > 0 && price <= 1e9 ? price : null;
   }
 
   function fillTemplate(tpl, vars) {
@@ -278,6 +370,11 @@ if (typeof document !== 'undefined') {
   function render() {
     const lang = currentLang();
     const t = messages[lang];
+
+    const reviewBanner = el('lawReviewNotice');
+    if (reviewBanner) {
+      reviewBanner.hidden = !checkReviewDue(new Date()).due;
+    }
 
     el('typeAncien').setAttribute('aria-pressed', String(state.type === 'ancien'));
     el('typeNeuf').setAttribute('aria-pressed', String(state.type === 'neuf'));
@@ -503,6 +600,7 @@ if (typeof document !== 'undefined') {
     const t = messages[lang];
     undoSnapshot = { ...state };
     state = { ...DEFAULT_STATE };
+    preserveExistingStorage = false;
     priceInput.value = formatPlainNumber(state.price, lang);
     saveState();
     render();
@@ -518,6 +616,7 @@ if (typeof document !== 'undefined') {
 
   el('errorReset').onclick = () => {
     try { localStorage.removeItem(STORAGE_KEY); } catch {}
+    preserveExistingStorage = false;
     state = { ...DEFAULT_STATE };
     const banner = el('errorFallback');
     if (banner) banner.hidden = true;
@@ -525,9 +624,9 @@ if (typeof document !== 'undefined') {
   };
 
   async function copyText(text) {
-    if (navigator.clipboard?.writeText) {
+    if ((navigator.clipboard?.writeText || typeof document.execCommand === 'function')) {
       try {
-        await navigator.clipboard.writeText(text);
+        await copyWithSelection(text);
         return true;
       } catch {}
     }
@@ -577,5 +676,28 @@ if (typeof document !== 'undefined') {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { computeNotaryFees };
+  module.exports = { computeNotaryFees, LAW_META, checkReviewDue, calculateFromKit, normalizeStoredState };
+}
+
+async function copyWithSelection(text) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+  } catch { /* Try the selected text below. */ }
+  const field = document.createElement('textarea');
+  const focus = document.activeElement;
+  field.value = text;
+  field.readOnly = true;
+  field.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+  try {
+    (document.querySelector('dialog:modal') || document.body).append(field);
+    field.focus({ preventScroll: true });
+    field.select();
+    if (!document.execCommand('copy')) throw new Error('Copy unavailable');
+  } finally {
+    field.remove();
+    focus?.focus({ preventScroll: true });
+  }
 }

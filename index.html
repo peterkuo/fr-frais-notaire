@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html data-region="FR" lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -34,10 +36,14 @@
         </span>
       </div>
       <div class="header-actions">
-        <span class="region-tag" data-text="regionBadge">FR · Existing vs New</span>
+        <span class="region-tag"><span class="region-code">FR</span><span class="region-detail" data-text="regionDetail"> · Existing vs New</span></span>
         <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
+
+    <div id="lawReviewNotice" class="review-banner" role="status" hidden>
+      <span data-text="lawReviewNotice">2026 statutory rates are due for annual verification. Estimates remain available using 2026 rules.</span>
+    </div>
 
     <div id="errorFallback" class="error-banner" role="alert" hidden>
       <span data-text="errorBanner">An unexpected error occurred.</span>
@@ -208,7 +214,7 @@
     <footer>
       <p data-text="author"></p>
       <div class="footer-links">
-        <a id="otherApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">See other tools by TaiOne ↗</a>
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">See other tools by TaiOne ↗</a>
         <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=fr-frais-notaire&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
       </div>

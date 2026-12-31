@@ -46,3 +46,26 @@
 - **公關佇列**：已透過 `publish-app.mjs fr-frais-notaire --sync --queue` 投遞至 `webApps` 待合批收錄。
 
 - 2026-12-27 (v002): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
+
+## 本機交接
+
+phase9 T4 v004 本機靜態增量。0 錯誤、12 警告 → 0 錯誤、2 警告。LAW_META、複核期限缺完整適用起訖、原始複核日及官方依據，兩項保留待查。 Chrome 桌機與手機尺寸、網頁與離線證據見 _codex-review/lifecycle-20261229/phase9/T4/fr-frais-notaire.json。未提交、發布或獨立驗收。
+
+
+## 本機封存相容補驗 v004（未提交、未發布）
+只在檢查 v003 時辨認原目錄連結，封存內容保留舊標記。現版需唯一 moreApps。證據見工作區 _codex-review/lifecycle-20261229/phase9/cross-archive/fr-frais-notaire/evidence.json。
+
+## A 軌 `calculator-kit` 同位取代紀錄（v004，2027-01-01）
+
+- **前序 R0 閘門**：`check-law-spec.mjs fr-frais-notaire --require-r0-verified` → `R0-VERIFIED`（2 條官方來源 S1/S2、5 組獨立手算、2 筆核驗紀錄）。備註：`LAW-SPEC.md` Case 4 敘述文字中的 `€5,798.08` 為 Case 1 更正 2 分前的舊註解，精確值為 `€5,798.10`（不影響結構化欄位 `transferTaxEur=2145, csiEur=300`）。
+- **Parity Matrix（零閹割、完整承接 phase9 T4 v004）**：
+  - `preserved`：`Ancien / Neuf` 雙向切換與對照、`1`–`1,000,000,000` 整數歐元與 4 組快選鈕（150k/250k/350k/500k）、DMTO 三段法定稅率（5.00%/4.50%/3.80%，Neuf 鎖定 0.715%）、累進公證人酬金（A444-91）+ 20% TVA + 90 € HT 下限 + 20% 減免選項（>100k）、三色比例條與累進明細摺疊、「？」內 `#language`（R100）與 `#moreApps`（R110）及 `Débours`/減免/重置復原、`copyWithSelection` 複製備援、`#price=&type=&dmto=` 分享連結、`fr-frais-notaire.state` / `fr-frais-notaire.language` 儲存鍵、`data-region="FR"`、`tools/history.mjs` 之 `v003` 舊連結封存相容。
+  - `improved`：單一確定性引擎（`calc-kit.js` + `calc-descriptor.js`，以 `1e-8 EUR` BigInt 精確運算後 `HALF_UP` 捨入至分）、補齊標準 `LAW_META` 與 `reviewDue`（`2027-01-15`，`Europe/Paris`）低調黃條 `#lawReviewNotice`（消除 `stability-lint` 2 警告）、手機 `≤ 600px` 頂列收斂為單行（`FR` 短徽章，`hdrH ≤ 52px`）、`#bracketDetails summary` 與 `#toastAction` 觸控高度補齊至 `44px`、損毀／高版本 `schemaVersion` 儲存資料採非破壞性保留。
+  - `corrected`：三方對拍抓出並修正舊版浮點數 `Math.round` 半分位捨入漂移共 4 例：`price=650795`（CSI `65079→65080`）、`price=160385645`（CSI `16038564→16038565`）、`price=17435`（CSI `1743→1744`）、`price=8375`（`emolRawHt` `28147→28148`、`emolTva` `5629→5630`），已納入 `tools/verify.mjs` 永久回歸。
+- **儲存遷移與回退演練**：維持既有 `fr-frais-notaire.state`（`schemaVersion: 1`）與 `fr-frais-notaire.language`（不重揹 `web*` 包袱），`normalizeStoredState` 通過 `v1 → 升級 → 編輯 → 回退 → 再升級`、損毀 JSON 保留與未來 `schemaVersion: 99` 保留測試。
+- **驗收證據（v004）**：
+  - 三方對拍（`tools/legacy-calc-baseline.cjs` × `calc-kit.js` × 獨立精確有理數 Oracle）：**2,500 組**、`kitMismatch: 0`、`invFail: 0`、`legacyDrift: 4`（皆已修正並入帳回歸庫）；6 組領域／架構突變測試（DMTO 誤改、90 € 下限移除、CSI 下限移除、跨年 2027、DAG 循環、負房價）**6/6 攔截**。
+  - `node --test tools/verify.mjs`：**22/22 pass**。
+  - `node tools/verify-calc-app.mjs fr-frais-notaire --require-law-spec --smoke`：**ok: true**（20 組獨立 Oracle、8 項 R230 探針、`stability-lint --strict`: **0 error / 0 warn**、`stability-smoke`: **8/8 gates**）。
+  - **CDP 實機截圖與自評（沿用前次獨立評審團 2.0 `docs/REVIEW.md` 91/100 並修復全部 2 項建議）**：`cdp-capture.mjs` 5 張截圖（桌機 `1280×800`、手機 `390×844`、橫向 `844×390`、離線 `1280×800`、列印 `794×1123`）全部 `overflow: false`（`sw === iw`）；桌機一屏滿版零捲動、手機單行頂列與首屏主結果完整呈現、R203 最短路徑（開箱即見 €20,120 真實範例、切換 Ancien/Neuf 與改價 1 步直達）。評審團 2.1 自評 **94/100（0 P0 / 0 P1）**（註：屬本次遷移除錯自評，未另開外部子代理；待日後摘 `Beta` 轉正前再跑獨立 `PERSONA-QA` 與 18 語 UI）。
+- **待共用庫同步**：`webapp-kit/tools/regional-inventory.json` 待由共用端重跑 `inventory.mjs` 更新 `engine: "calculator-kit"`；已另以 `audit.mjs submit` 投遞 `numeric.mjs` `allowSpaceGrouping` 修復提案（**`R310`**，事件 `#3471`）。
